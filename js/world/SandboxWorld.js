@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CONFIG } from '../config.js';
 import { AssetFactory } from './AssetFactory.js';
+import { WeatherSystem } from './WeatherSystem.js';
 
 const HALF = CONFIG.GRID_SIZE / 2;
 
@@ -30,8 +31,13 @@ export class SandboxWorld {
     this.clock = new THREE.Clock();
     this.elapsed = 0;
     this.onPlace = null;         // callback(presetName, category, gridPos)
+    this.onSelectEntity = null;  // callback(entity | null)
+    this.onEntityMoved = null;   // callback(entity)
+    this.selected = null;
 
     this.#buildScene();
+    this.weather = new WeatherSystem(this.scene);
+    this.#buildSelectionMarker();
     this.#bindPointer();
     this.applyRules(state.rules);
     this.renderer.setAnimationLoop(() => this.#tick());
@@ -98,6 +104,7 @@ export class SandboxWorld {
 
   applyRules(rules) {
     this.rules = { ...rules };
+    this.weather?.applyRules(rules);
     if (rules.day_night_cycle === 'always_twilight') {
       this.scene.background = new THREE.Color(0x241a3e);
       this.scene.fog = new THREE.Fog(0x241a3e, 60, 160);
@@ -179,6 +186,72 @@ export class SandboxWorld {
     return this.entities.includes(entity);
   }
 
+  /* ------------------------------------------------------------------ *
+   *  Selection & manipulation (Phase 1: The Living Grid)
+   * ------------------------------------------------------------------ */
+
+  #buildSelectionMarker() {
+    this.marker = new THREE.Mesh(
+      new THREE.RingGeometry(1.2, 1.45, 40),
+      new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.85, side: THREE.DoubleSide }),
+    );
+    this.marker.rotation.x = -Math.PI / 2;
+    this.marker.visible = false;
+    this.scene.add(this.marker);
+  }
+
+  selectEntity(entity) {
+    this.selected = entity ?? null;
+    this.marker.visible = !!entity;
+    if (entity) {
+      const big = entity.category === 'structure';
+      this.marker.scale.setScalar(big ? 3.2 : 1);
+    }
+    this.onSelectEntity?.(this.selected);
+  }
+
+  /** Resolve a screen tap to the entity whose mesh was hit (if any). */
+  #raycastEntities(clientX, clientY) {
+    this.pointerNDC.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+    this.camera.updateMatrixWorld();
+    this.raycaster.setFromCamera(this.pointerNDC, this.camera);
+    const roots = this.entities.map((e) => e.object3D);
+    const hits = this.raycaster.intersectObjects(roots, true);
+    if (!hits.length) return null;
+    // walk up from the hit mesh to the entity's root group
+    let obj = hits[0].object;
+    while (obj && !roots.includes(obj)) obj = obj.parent;
+    return this.entities.find((e) => e.object3D === obj) ?? null;
+  }
+
+  /** Pick up an entity: it follows the pointer until dropped on a free cell. */
+  beginMove(entity) {
+    if (!entity || this.placement) return;
+    const [ox, , oz] = entity.gridPosition;
+    this.occupied.delete(this.#cellKey(ox, oz)); // its own cell becomes free
+    entity.moving = true; // AI + gravity pause while carried
+    this.placement = { mode: 'move', entity, originCell: [ox, oz] };
+    entity.object3D.position.y = 1.2; // visibly lifted by the "tractor field"
+  }
+
+  /** Rotate the selected entity 45° about Y. Returns the new heading (rad). */
+  rotateEntity(entity) {
+    if (!entity) return 0;
+    entity.object3D.rotation.y = (entity.object3D.rotation.y + Math.PI / 4) % (Math.PI * 2);
+    return entity.object3D.rotation.y;
+  }
+
+  /** Permanently remove an entity from the grid and free its resources. */
+  removeEntity(entity) {
+    const i = this.entities.indexOf(entity);
+    if (i < 0) return;
+    if (this.selected === entity) this.selectEntity(null);
+    this.entities.splice(i, 1);
+    this.occupied.delete(this.#cellKey(entity.gridPosition[0], entity.gridPosition[2]));
+    this.scene.remove(entity.object3D);
+    this.factory.disposeObject(entity.object3D);
+  }
+
   /** Instant placeholder spawn — called by AssetIngestionManager. */
   spawnHologram(category) {
     const cell = this.findFreeCell(category);
@@ -228,8 +301,10 @@ export class SandboxWorld {
       const [x, , z] = record.position ?? [0, 0, 0];
       const e = this.#addEntity(obj, record.type, x, z);
       e.assetId = record.asset_id;
+      return e;
     } catch (err) {
       console.warn('[MIMIC:World] could not restore asset', record.asset_id, err);
+      return null;
     }
   }
 
@@ -257,11 +332,19 @@ export class SandboxWorld {
   }
 
   cancelPlacement() {
-    if (this.placement) {
+    if (!this.placement) return;
+    if (this.placement.mode === 'move') {
+      // Return the carried entity to where it was picked up.
+      const { entity, originCell } = this.placement;
+      entity.moving = false;
+      entity.gridPosition = [originCell[0], 0, originCell[1]];
+      entity.object3D.position.set(originCell[0], 0, originCell[1]);
+      this.occupied.add(this.#cellKey(originCell[0], originCell[1]));
+    } else {
       this.scene.remove(this.placement.ghost);
       this.factory.disposeObject(this.placement.ghost);
-      this.placement = null;
     }
+    this.placement = null;
   }
 
   #bindPointer() {
@@ -271,19 +354,49 @@ export class SandboxWorld {
       if (!downAt) return;
       const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
       downAt = null;
-      if (moved > 8 || !this.placement) return; // it was an orbit drag
-      const hit = this.#raycastGround(e.clientX, e.clientY);
-      if (!hit) return;
-      const { presetName, category } = this.placement;
-      const [x, z] = this.snapPosition(hit.x, hit.z, category);
-      if (this.occupied.has(this.#cellKey(x, z))) return; // cell taken — keep placing
-      this.cancelPlacement();
-      this.onPlace?.(presetName, category, [x, 0, z]);
+      if (moved > 8) return; // it was an orbit drag, not a tap
+
+      if (this.placement?.mode === 'move') {
+        // Drop the carried entity on a free cell.
+        const { entity } = this.placement;
+        const hit = this.#raycastGround(e.clientX, e.clientY);
+        if (!hit) return;
+        const [x, z] = this.snapPosition(hit.x, hit.z, entity.category);
+        if (this.occupied.has(this.#cellKey(x, z))) return; // occupied — keep carrying
+        this.placement = null;
+        entity.moving = false;
+        entity.gridPosition = [x, 0, z];
+        entity.object3D.position.set(x, 0, z);
+        this.occupied.add(this.#cellKey(x, z));
+        if (entity.category === 'prop') { entity.object3D.position.y = 2.5; entity.fallVelocity = 0; }
+        this.onEntityMoved?.(entity);
+        return;
+      }
+
+      if (this.placement) {
+        // Preset blueprint placement.
+        const hit = this.#raycastGround(e.clientX, e.clientY);
+        if (!hit) return;
+        const { presetName, category } = this.placement;
+        const [x, z] = this.snapPosition(hit.x, hit.z, category);
+        if (this.occupied.has(this.#cellKey(x, z))) return; // cell taken — keep placing
+        this.cancelPlacement();
+        this.onPlace?.(presetName, category, [x, 0, z]);
+        return;
+      }
+
+      // No active session: a tap selects (or deselects) an entity.
+      this.selectEntity(this.#raycastEntities(e.clientX, e.clientY));
     });
     this.canvas.addEventListener('pointermove', (e) => {
       if (!this.placement) return;
       const hit = this.#raycastGround(e.clientX, e.clientY);
-      if (hit) {
+      if (!hit) return;
+      if (this.placement.mode === 'move') {
+        const { entity } = this.placement;
+        const [x, z] = this.snapPosition(hit.x, hit.z, entity.category);
+        entity.object3D.position.set(x, 1.2, z);
+      } else {
         const [x, z] = this.snapPosition(hit.x, hit.z, this.placement.category);
         this.placement.ghost.position.set(x, 0, z);
       }
@@ -314,11 +427,19 @@ export class SandboxWorld {
     }
 
     for (const e of this.entities) {
+      if (e.moving) continue; // carried by the tractor field — AI/physics paused
       if (e.isHologram) this.#pulseHologram(e, dt);
       else if (e.category === 'companion') this.#updateCompanion(e, dt);
       if (e.fallVelocity !== null && e.fallVelocity !== undefined) this.#updateFall(e, dt);
     }
     this.#updateSwaps(dt);
+    this.weather.update(dt, this.elapsed);
+
+    // Selection ring tracks its entity (companions wander while selected).
+    if (this.selected && this.marker.visible) {
+      this.marker.position.set(this.selected.object3D.position.x, 0.03, this.selected.object3D.position.z);
+      this.marker.material.opacity = 0.6 + Math.sin(this.elapsed * 4) * 0.25;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -333,7 +454,10 @@ export class SandboxWorld {
 
   /** Basic wandering agent — the MVP stand-in for a NavMesh (PRD §3.3). */
   #updateCompanion(e, dt) {
-    const speed = (this.rules?.NPC_aggro ? 3.2 : 1.6);
+    // Life-sim coupling: a depleted companion drags its feet; a thriving one
+    // is quick. needs live on the entity and are decayed by the LifeDirector.
+    const vitality = e.needs ? (e.needs.hunger + e.needs.happiness) / 200 : 1;
+    const speed = (this.rules?.NPC_aggro ? 3.2 : 1.6) * (0.35 + vitality * 0.85);
     const obj = e.object3D;
     if (!e.wanderTarget) {
       e.wanderWait -= dt;

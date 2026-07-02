@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protocol Archive — Project M.I.M.I.C.</title>
+  <meta name="description" content="Declassified capability log and upgrade schedule for the M.I.M.I.C. simulation protocol." />
+  <meta name="theme-color" content="#04080d" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #04080d; --cyan: #29e6ff; --cyan-dim: rgba(41,230,255,0.35);
+      --amber: #ffb454; --green: #6dff9e; --red: #ff5470;
+      --panel: rgba(6,18,28,0.92); --ink: #c9e8f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font-family: "SF Mono", "Menlo", "Consolas", "Courier New", monospace;
+      background:
+        repeating-linear-gradient(0deg, rgba(41,230,255,0.025) 0 2px, transparent 2px 4px),
+        radial-gradient(ellipse at 30% 0%, #0a1c2a, var(--bg) 60%);
+      padding: 24px 16px 80px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    header { border: 1px solid var(--cyan-dim); background: var(--panel); padding: 18px 20px; margin-bottom: 22px; position: relative; }
+    h1 { margin: 0 0 4px; font-size: clamp(18px, 4vw, 26px); letter-spacing: 3px; color: var(--cyan); text-shadow: 0 0 12px var(--cyan-dim); padding-right: 120px; }
+    .sub { font-size: 11px; letter-spacing: 2px; opacity: 0.7; }
+    .classification {
+      position: absolute; top: 14px; right: 16px; transform: rotate(6deg);
+      border: 2px solid var(--amber); color: var(--amber); font-weight: 700;
+      padding: 3px 10px; font-size: 10px; letter-spacing: 3px; opacity: 0.85;
+    }
+    .play-cta {
+      display: inline-block; margin-top: 12px; padding: 10px 18px; font-weight: 700;
+      color: #04222c; background: var(--cyan); text-decoration: none; letter-spacing: 2px;
+      font-size: 12px; box-shadow: 0 0 18px var(--cyan-dim);
+    }
+    .phase { border: 1px solid var(--cyan-dim); background: var(--panel); margin-bottom: 18px; padding: 16px 20px; position: relative; }
+    .phase h2 { margin: 0 0 2px; font-size: 15px; letter-spacing: 2px; color: var(--cyan); padding-right: 96px; }
+    .phase .ver { color: var(--amber); }
+    .stamp {
+      position: absolute; top: 14px; right: 16px; font-size: 10px; font-weight: 700;
+      letter-spacing: 2px; padding: 3px 9px; border: 2px solid; transform: rotate(-4deg);
+    }
+    .stamp.live { color: var(--green); border-color: var(--green); }
+    .stamp.next { color: var(--amber); border-color: var(--amber); }
+    .stamp.planned { color: var(--cyan); border-color: var(--cyan-dim); opacity: 0.8; }
+    .date { font-size: 10px; letter-spacing: 2px; opacity: 0.6; margin-bottom: 10px; }
+    ul { margin: 8px 0 2px; padding-left: 18px; font-size: 13px; line-height: 1.75; }
+    li::marker { color: var(--cyan); }
+    .tagline { font-size: 12px; color: var(--amber); font-style: italic; margin: 6px 0 0; }
+    .divider { text-align: center; letter-spacing: 6px; opacity: 0.45; font-size: 11px; margin: 26px 0 18px; }
+    footer { text-align: center; font-size: 10px; letter-spacing: 2px; opacity: 0.5; margin-top: 30px; line-height: 2; }
+    footer a { color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="classification">DECLASSIFIED</div>
+      <h1>M.I.M.I.C. // PROTOCOL ARCHIVE</h1>
+      <div class="sub">MOLECULAR IMAGING &amp; MODEL INTEGRATION CORE — CAPABILITY LOG &amp; UPGRADE SCHEDULE</div>
+      <a class="play-cta" href="index.html">▶ ENTER THE SIMULATION</a>
+    </header>
+
+    <!-- ============ DEPLOYED ============ -->
+
+    <section class="phase">
+      <div class="stamp live">DEPLOYED</div>
+      <h2><span class="ver">v0.2.0</span> — PHASE 1 :: THE LIVING GRID</h2>
+      <div class="date">RELEASED 2026-07-02 · CURRENT BUILD</div>
+      <p class="tagline">"The grid no longer waits for you. It lives."</p>
+      <ul>
+        <li><b>Entity Inspector</b> — tap anything on the grid to select it: move it with the tractor field, rotate it, rename it, or decompile it back to the void.</li>
+        <li><b>Companion life simulation</b> — companions now have ENERGY and MORALE that drain over time (faster in survival worlds). Feed them, pet them, name them. Neglected companions grow slow and despondent; thriving ones race across the grid.</li>
+        <li><b>Rule-driven weather</b> — twilight worlds drift with golden fireflies, survival worlds endure rain, standard worlds shimmer with ambient dust.</li>
+        <li><b>Procedural sound design</b> — every blip, thunk, chirp, and materialization shimmer is synthesized live on your device. Zero audio files. Mute toggle in the HUD.</li>
+        <li><b>Installable app (PWA)</b> — add M.I.M.I.C. to your phone's home screen and play fully offline. The whole simulation caches on first visit.</li>
+        <li><b>This archive</b> — the protocol's public capability log, linked from the HUD version badge.</li>
+      </ul>
+    </section>
+
+    <section class="phase">
+      <div class="stamp live">DEPLOYED</div>
+      <h2><span class="ver">v0.1.0</span> — PHASE 0 :: BOOT SEQUENCE</h2>
+      <div class="date">RELEASED 2026-07-02 · FIRST PUBLIC BUILD</div>
+      <p class="tagline">"The first light of the simulation core."</p>
+      <ul>
+        <li><b>Simulation Diagnostic onboarding</b> — no menus: a conversational boot terminal calibrates the world to you. Say "cozy and magical" and gravity halves under perpetual twilight; say "harsh survival" and decay and danger switch on.</li>
+        <li><b>The 64×64 Grid Matrix</b> — a finite sandbox with category rules: structures snap to the grid, companions wander it, props obey gravity.</li>
+        <li><b>Just-in-Time Blueprint Pipeline</b> — photograph any real object and a Holographic Containment Field deploys instantly, dissolving into a 3D asset textured with your photo when (simulated) cloud processing completes.</li>
+        <li><b>Preset Mimic Blueprints</b> — crystal, crate, flora, drone, hab module.</li>
+        <li><b>Credit-gated generation tiers</b> — Free / Creative / Architect quotas enforced before any cloud dispatch.</li>
+        <li><b>Persistent local ledger</b> — your world, rules, and scans survive reloads entirely on-device.</li>
+      </ul>
+    </section>
+
+    <div class="divider">··· SCHEDULED UPGRADES ···</div>
+
+    <!-- ============ UPCOMING ============ -->
+
+    <section class="phase">
+      <div class="stamp next">NEXT UP</div>
+      <h2><span class="ver">v0.3</span> — PHASE 2 :: TRUE MOLECULAR IMAGING</h2>
+      <p class="tagline">"Your cat. Your chair. Your world. Actually in 3D."</p>
+      <ul>
+        <li>Real 2D→3D generation — photos processed by a production mesh API into true sculpted, textured models of your pets and objects.</li>
+        <li>Secure serverless gateway with server-side credit enforcement.</li>
+        <li>Operator accounts with cloud ledger sync — start on your phone, continue in any browser; assets re-download on demand.</li>
+        <li>Full <code>.glb</code> asset loading with automatic compression to the performance envelope.</li>
+      </ul>
+    </section>
+
+    <section class="phase">
+      <div class="stamp planned">PLANNED</div>
+      <h2><span class="ver">v0.4</span> — PHASE 3 :: THE SIMULATION SPEAKS</h2>
+      <p class="tagline">"The system's voice stops reading from a script."</p>
+      <ul>
+        <li>A real language model running locally on your device (WebGPU) — private, offline, no tokens spent.</li>
+        <li>Companions develop persistent personalities and remember how you treat them.</li>
+        <li>Dynamic Simulation Directives — emergent quests generated from the state of <i>your</i> grid.</li>
+        <li>Free-form conversation with the simulation core: negotiate the rules of reality itself.</li>
+      </ul>
+    </section>
+
+    <section class="phase">
+      <div class="stamp planned">PLANNED</div>
+      <h2><span class="ver">v0.5</span> — PHASE 4 :: SHARED SIMULATIONS</h2>
+      <p class="tagline">"Every operator's world is a place someone else can visit."</p>
+      <ul>
+        <li>Share your simulation as a link — friends walk your grid, meet your companions.</li>
+        <li>Community Blueprint Gallery — publish scans, import other operators' creations.</li>
+        <li>Photo Mode with cinematic filters for capturing and sharing your world.</li>
+      </ul>
+    </section>
+
+    <section class="phase">
+      <div class="stamp planned">PLANNED</div>
+      <h2><span class="ver">v1.0</span> — PHASE 5 :: FULL SPECTRUM</h2>
+      <p class="tagline">"Every screen. Every pocket. One simulation."</p>
+      <ul>
+        <li>Native iOS &amp; Android releases with direct camera capture.</li>
+        <li>Gamepad support, achievements, localization.</li>
+        <li>Creative &amp; Architect subscriptions go live.</li>
+      </ul>
+    </section>
+
+    <footer>
+      PROJECT M.I.M.I.C. · SIMULATION PROTOCOL ARCHIVE<br />
+      <a href="index.html">RETURN TO SIMULATION</a>
+    </footer>
+  </div>
+</body>
+</html>

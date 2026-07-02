@@ -5,6 +5,9 @@
  * performance envelope is enforced from one place.
  */
 export const CONFIG = {
+  /** Semantic version — surfaced in the HUD and the public Protocol Archive. */
+  VERSION: '0.2.0',
+
   /** Sandbox Boundary Framework: maximum coordinate field (PRD §3.3). */
   GRID_SIZE: 64,
 

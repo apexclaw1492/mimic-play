@@ -182,6 +182,38 @@ html, body {
 
 @keyframes pulseHint { 50% { opacity: 0.55; } }
 
+.hud-version { color: var(--mimic-amber); text-decoration: none; border-color: var(--mimic-amber); }
+.hud-btn.danger { color: var(--mimic-red); border-color: var(--mimic-red); }
+
+/* ---------------- entity inspector ---------------- */
+
+.inspector {
+  position: fixed;
+  right: 12px;
+  top: 60px;
+  z-index: 30;
+  width: min(78vw, 280px);
+  background: var(--mimic-panel);
+  border: 1px solid var(--mimic-cyan-dim);
+  border-radius: 4px;
+  padding: 10px;
+  animation: feedIn 0.2s ease-out;
+}
+
+.inspector-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.insp-name { font-weight: 700; letter-spacing: 1px; font-size: 13px; color: var(--mimic-amber); }
+.insp-meta { font-size: 10px; opacity: 0.7; margin-bottom: 8px; letter-spacing: 1px; }
+
+.need-row { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 1px; margin-bottom: 5px; }
+.need-row > span { width: 46px; }
+.need-bar { flex: 1; height: 8px; background: rgba(41, 230, 255, 0.1); border: 1px solid var(--mimic-cyan-dim); }
+.need-fill { height: 100%; width: 50%; background: var(--mimic-cyan); transition: width 0.4s ease, background 0.4s ease; }
+.need-fill.low { background: var(--mimic-red); }
+.insp-mood { font-size: 10px; color: var(--mimic-amber); margin: 4px 0 8px; letter-spacing: 1px; }
+
+.insp-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.insp-actions .hud-btn { flex: 1 0 30%; padding: 7px 4px; font-size: 11px; }
+
 @media (max-width: 640px) {
   .palette-label { display: none; }
   .hud-bottom { gap: 6px; padding: 6px 8px; }

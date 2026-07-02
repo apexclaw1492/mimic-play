@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Project M.I.M.I.C. — Molecular Imaging &amp; Model Integration Core</title>
   <meta name="description" content="A generative sandbox simulation protocol. Scan real-world objects into a living 3D grid." />
+  <meta name="theme-color" content="#04080d" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="css/main.css" />
   <!-- Three.js is loaded as a native ES module via an import map (no bundler required). -->
   <script type="importmap">
@@ -40,8 +46,10 @@
         <option value="CREATIVE" selected>Creative $4.99</option>
         <option value="ARCHITECT">Architect $14.99</option>
       </select>
+      <button id="btn-mute" class="hud-btn" title="Toggle sound">SND</button>
       <button id="btn-terminal" class="hud-btn" title="Open system console">CONSOLE</button>
       <button id="btn-reset" class="hud-btn" title="Wipe simulation state">RESET</button>
+      <a id="btn-archive" class="hud-btn hud-version" href="roadmap.html" title="Protocol Archive — version log &amp; upcoming upgrades">v0.2.0</a>
     </div>
   </header>
 
@@ -68,6 +76,28 @@
   </footer>
 
   <div id="placement-hint" class="placement-hint hidden">tap / click the grid to place — ESC to cancel</div>
+
+  <!-- Entity inspector: opens when an entity on the grid is tapped -->
+  <aside id="inspector" class="inspector hidden">
+    <div class="inspector-head">
+      <span id="insp-name" class="insp-name">ENTITY</span>
+      <button id="insp-close" class="hud-btn" title="Close">✕</button>
+    </div>
+    <div id="insp-meta" class="insp-meta"></div>
+    <div id="insp-needs" class="insp-needs hidden">
+      <div class="need-row"><span>ENERGY</span><div class="need-bar"><div id="bar-hunger" class="need-fill"></div></div></div>
+      <div class="need-row"><span>MORALE</span><div class="need-bar"><div id="bar-happy" class="need-fill"></div></div></div>
+      <div id="insp-mood" class="insp-mood"></div>
+    </div>
+    <div class="insp-actions">
+      <button id="act-feed" class="hud-btn insp-companion">FEED</button>
+      <button id="act-pet" class="hud-btn insp-companion">PET</button>
+      <button id="act-rename" class="hud-btn insp-companion">NAME</button>
+      <button id="act-move" class="hud-btn">MOVE</button>
+      <button id="act-rotate" class="hud-btn">ROTATE</button>
+      <button id="act-delete" class="hud-btn danger">DELETE</button>
+    </div>
+  </aside>
 
   <script type="module" src="js/main.js"></script>
 </body>

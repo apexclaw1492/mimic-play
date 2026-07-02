@@ -1,0 +1,16 @@
+{
+  "name": "Project M.I.M.I.C.",
+  "short_name": "M.I.M.I.C.",
+  "description": "Molecular Imaging & Model Integration Core — a generative sandbox simulation protocol.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04080d",
+  "theme_color": "#04080d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
