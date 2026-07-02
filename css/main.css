@@ -185,6 +185,24 @@ html, body {
 .hud-version { color: var(--mimic-amber); text-decoration: none; border-color: var(--mimic-amber); }
 .hud-btn.danger { color: var(--mimic-red); border-color: var(--mimic-red); }
 
+/* ---------------- cloud uplink panel ---------------- */
+
+.uplink { top: 60px; left: 12px; right: auto; width: min(86vw, 320px); }
+
+.uplink-input {
+  width: 100%;
+  background: #06131c;
+  border: 1px solid var(--mimic-cyan-dim);
+  border-radius: 3px;
+  color: #d8fff8;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.hud-btn.live { color: #6dff9e; border-color: #6dff9e; }
+
 /* ---------------- entity inspector ---------------- */
 
 .inspector {

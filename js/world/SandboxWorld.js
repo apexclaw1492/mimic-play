@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from '../config.js';
 import { AssetFactory } from './AssetFactory.js';
 import { WeatherSystem } from './WeatherSystem.js';
@@ -264,8 +265,17 @@ export class SandboxWorld {
 
   /** Dissolve-swap the hologram for the finished photo asset (PRD §3.2). */
   resolveHologram(entity, texture, category) {
-    const finished = this.factory.createFromPhoto(texture, category);
+    this.#swapIn(entity, this.factory.createFromPhoto(texture, category));
+  }
+
+  /** Dissolve-swap the hologram for a real cloud-generated 3D object. */
+  resolveHologramWithObject(entity, obj, category) {
+    this.#swapIn(entity, this.normalizeImport(obj, category));
+  }
+
+  #swapIn(entity, finished) {
     finished.position.copy(entity.object3D.position);
+    finished.rotation.y = entity.object3D.rotation.y;
     finished.scale.setScalar(0.01);
     this.scene.add(finished);
 
@@ -273,6 +283,52 @@ export class SandboxWorld {
     this.swaps.push({ out: entity.object3D, in: finished, t: 0 });
     entity.object3D = finished;
     entity.isHologram = false;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Real .glb assets (Phase 2: True Molecular Imaging)
+   * ------------------------------------------------------------------ */
+
+  /** Parse a .glb binary into a scene-ready object. */
+  loadGLB(arrayBuffer) {
+    this.gltfLoader ??= new GLTFLoader();
+    return new Promise((resolve, reject) => {
+      this.gltfLoader.parse(arrayBuffer, '', (gltf) => resolve(gltf.scene), reject);
+    });
+  }
+
+  /**
+   * Fit an imported model to its category's footprint: uniform-scale to a
+   * target size, center on the cell, rest it on the ground. The model keeps
+   * its own materials/textures — this only fixes scale and origin.
+   */
+  normalizeImport(obj, category) {
+    const target = category === 'structure' ? 6 : category === 'companion' ? 1.6 : 1.6;
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = target / maxDim;
+
+    const container = new THREE.Group();
+    container.add(obj);
+    obj.scale.setScalar(scale);
+    // Recenter: bbox center → cell center (x/z), bbox floor → y=0.
+    box.setFromObject(obj);
+    const center = box.getCenter(new THREE.Vector3());
+    obj.position.x -= center.x;
+    obj.position.z -= center.z;
+    obj.position.y -= box.min.y;
+    if (category === 'companion') container.userData.bobs = true;
+    return container;
+  }
+
+  /** Rebuild a scanned asset from its vaulted .glb (session restore). */
+  async spawnScanFromGLB(record, arrayBuffer) {
+    const obj = this.normalizeImport(await this.loadGLB(arrayBuffer), record.type);
+    const [x, , z] = record.position ?? [0, 0, 0];
+    const e = this.#addEntity(obj, record.type, x, z);
+    e.assetId = record.asset_id;
+    return e;
   }
 
   /** Spawn a preset blueprint (free tier) at a specific grid position. */

@@ -16,6 +16,8 @@ import { CloudCreditGate } from './managers/CloudCreditGate.js';
 import { LocalDialogueEngine } from './managers/LocalDialogueEngine.js';
 import { AssetIngestionManager } from './managers/AssetIngestionManager.js';
 import { AudioEngine } from './managers/AudioEngine.js';
+import { MeshyProvider, Uplink } from './managers/MeshyProvider.js';
+import { AssetCache } from './managers/AssetCache.js';
 import { SandboxWorld } from './world/SandboxWorld.js';
 import { TerminalUI } from './ui/TerminalUI.js';
 
@@ -42,7 +44,8 @@ const dialogue = new LocalDialogueEngine(state);
 const terminal = new TerminalUI();
 const audio = new AudioEngine();
 const world = new SandboxWorld(document.getElementById('viewport'), state);
-const ingestion = new AssetIngestionManager({ state, creditGate, world, notify });
+const meshProvider = new MeshyProvider();
+const ingestion = new AssetIngestionManager({ state, creditGate, world, notify, meshProvider });
 
 const hudTop = document.getElementById('hud-top');
 const hudBottom = document.getElementById('hud-bottom');
@@ -77,6 +80,72 @@ state.onChange((kind) => {
   if (kind === 'monetization' || kind === 'rules') refreshHUD();
   if (kind === 'rules') world.applyRules(state.rules);
 });
+
+/* ---------------- Cloud Uplink (Phase 2: True Molecular Imaging) ---------------- */
+
+const uplinkPanel = document.getElementById('uplink');
+const uplinkBtn = document.getElementById('btn-uplink');
+const uplinkKeyInput = document.getElementById('uplink-key');
+const uplinkStatus = document.getElementById('uplink-status');
+
+function refreshUplinkUI(statusText) {
+  const live = Uplink.isLive();
+  uplinkBtn.textContent = live ? '● UPLINK' : 'UPLINK';
+  uplinkBtn.classList.toggle('live', live);
+  if (statusText) uplinkStatus.textContent = statusText;
+  else if (!live) uplinkStatus.textContent = 'LINK STATUS :: OFFLINE — SIMULATED PIPELINE ACTIVE';
+}
+
+async function verifyUplink() {
+  try {
+    const balance = await meshProvider.checkBalance();
+    refreshUplinkUI(`LINK STATUS :: ESTABLISHED ✦ ${balance} MESH CREDITS AVAILABLE`);
+    return true;
+  } catch (err) {
+    refreshUplinkUI(`LINK STATUS :: REJECTED — ${err.message}`);
+    return false;
+  }
+}
+
+uplinkBtn.addEventListener('click', () => {
+  uplinkPanel.classList.toggle('hidden');
+  if (!uplinkPanel.classList.contains('hidden') && Uplink.isLive()) verifyUplink();
+});
+document.getElementById('uplink-close').addEventListener('click', () => uplinkPanel.classList.add('hidden'));
+
+document.getElementById('uplink-connect').addEventListener('click', async () => {
+  const key = uplinkKeyInput.value.trim();
+  if (!key) return;
+  Uplink.setKey(key);
+  uplinkKeyInput.value = '';
+  refreshUplinkUI('LINK STATUS :: HANDSHAKING…');
+  if (await verifyUplink()) {
+    audio.shimmer();
+    notify('◈ CLOUD UPLINK ESTABLISHED :: scans now produce TRUE 3D models.', 'ok');
+  } else {
+    Uplink.setKey('');
+    refreshUplinkUI();
+    audio.buzz();
+  }
+});
+
+document.getElementById('uplink-disconnect').addEventListener('click', () => {
+  Uplink.setKey('');
+  refreshUplinkUI();
+  notify('◌ UPLINK SEVERED :: simulated pipeline restored.');
+});
+
+// Convenience import: visiting index.html#uplink=msy_... connects instantly
+// (fragments never reach any server; the hash is scrubbed immediately).
+if (location.hash.startsWith('#uplink=')) {
+  Uplink.setKey(decodeURIComponent(location.hash.slice(8)));
+  history.replaceState(null, '', location.pathname + location.search);
+  verifyUplink().then((ok) => {
+    if (ok) notify('◈ CLOUD UPLINK IMPORTED :: true molecular imaging armed.', 'ok');
+    else Uplink.setKey('');
+  });
+}
+refreshUplinkUI();
 
 /* ---------------- LifeDirector: companion needs simulation ---------------- */
 
@@ -145,7 +214,7 @@ function refreshInspector() {
   const rec = recordFor(e);
   inspector.meta.textContent =
     `${e.category.toUpperCase()} · ${rec?.origin === 'scan' ? 'MOLECULAR SCAN' : 'PRESET BLUEPRINT'}` +
-    (e.isHologram ? ' · MATERIALIZING…' : '');
+    (e.isHologram ? ` · MATERIALIZING${e.progress ? ` ${e.progress}%` : '…'}` : '');
   const isCompanion = e.category === 'companion' && e.needs && !e.isHologram;
   inspector.needs.classList.toggle('hidden', !isCompanion);
   document.querySelectorAll('.insp-companion').forEach((b) => b.classList.toggle('hidden', !isCompanion));
@@ -380,10 +449,25 @@ async function restoreEntities() {
     let entity = null;
     if (record.origin === 'preset' && record.preset) {
       entity = world.spawnPreset(record.preset, record.type, x, z, record.asset_id);
-    } else if (record.origin === 'scan' && record.thumbnail) {
-      // Cross-session recovery (PRD §4): the heavy asset is rebuilt from the
-      // locally cached representation, not re-fetched from the cloud.
-      entity = await world.spawnScanFromThumbnail(record);
+    } else if (record.origin === 'scan') {
+      // Cross-session recovery (PRD §4), best source first:
+      //   1. the on-device .glb vault  2. re-download via source_api_url
+      //   3. the ledger thumbnail (photo-forge procedural mesh)
+      if (record.meshy_task_id) {
+        try {
+          let buffer = await AssetCache.get(record.meshy_task_id);
+          if (!buffer && record.source_api_url) {
+            buffer = await meshProvider.fetchGLB(record.source_api_url);
+            await AssetCache.put(record.meshy_task_id, buffer);
+          }
+          if (buffer) entity = await world.spawnScanFromGLB(record, buffer);
+        } catch (err) {
+          console.warn('[MIMIC] true-3D restore failed, falling back to thumbnail', err);
+        }
+      }
+      if (!entity && record.thumbnail) {
+        entity = await world.spawnScanFromThumbnail(record);
+      }
     }
     if (entity) {
       entity.name = record.name;
@@ -395,7 +479,7 @@ async function restoreEntities() {
 
 // Debug/testing handle (harmless to leave in: all real gating is server-side
 // in production, and this only exposes what's already in localStorage).
-window.MIMIC = { state, world, ingestion, creditGate, dialogue, audio };
+window.MIMIC = { state, world, ingestion, creditGate, dialogue, audio, meshProvider, Uplink };
 
 if (state.ledger.simulation_state.diagnostic_complete) {
   world.applyRules(state.rules);

@@ -6,7 +6,14 @@
  */
 export const CONFIG = {
   /** Semantic version — surfaced in the HUD and the public Protocol Archive. */
-  VERSION: '0.2.0',
+  VERSION: '0.3.0',
+
+  /**
+   * Serverless relay for Meshy asset downloads (their CDN sends no CORS
+   * headers). Only allow-listed asset hosts are relayed. Empty string
+   * disables the relay (live scans then photo-forge fallback).
+   */
+  GATEWAY_RELAY_URL: 'https://mimic-gateway-942636748552.us-central1.run.app/relay',
 
   /** Sandbox Boundary Framework: maximum coordinate field (PRD §3.3). */
   GRID_SIZE: 64,

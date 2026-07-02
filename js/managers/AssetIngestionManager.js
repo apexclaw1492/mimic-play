@@ -14,6 +14,7 @@
  * endpoint touches only `#dispatchToCloud`.
  */
 import { CONFIG } from '../config.js';
+import { AssetCache } from './AssetCache.js';
 
 export class AssetIngestionManager {
   /**
@@ -22,8 +23,11 @@ export class AssetIngestionManager {
    * @param {import('./CloudCreditGate.js').CloudCreditGate} deps.creditGate
    * @param {import('../world/SandboxWorld.js').SandboxWorld} deps.world
    * @param {(msg: string, level?: string) => void} deps.notify  HUD feed hook
+   * @param {import('./MeshyProvider.js').MeshyProvider} [deps.meshProvider]
+   *        optional live 2D→3D provider; when its uplink is connected the
+   *        pipeline goes to the real cloud instead of the simulator
    */
-  constructor({ state, creditGate, world, notify }) {
+  constructor({ state, creditGate, world, notify, meshProvider }) {
     if (!state || !creditGate || !world) {
       throw new Error('AssetIngestionManager missing required dependencies');
     }
@@ -31,6 +35,7 @@ export class AssetIngestionManager {
     this.creditGate = creditGate;
     this.world = world;
     this.notify = notify ?? (() => {});
+    this.meshProvider = meshProvider ?? null;
     /** @type {Map<string, {abort: AbortController}>} in-flight jobs */
     this.activeJobs = new Map();
   }
@@ -85,16 +90,79 @@ export class AssetIngestionManager {
     // -- 3. Bill the credit only once the job actually dispatches. --
     this.creditGate.commit();
     const { remaining, total } = this.creditGate.getBalance();
-    this.notify(`▣ CONTAINMENT FIELD DEPLOYED :: molecular imaging dispatched (${remaining}/${total} credits left)`);
+    const live = !!this.meshProvider?.isLive();
+    this.notify(
+      live
+        ? `▣ CONTAINMENT FIELD DEPLOYED :: LIVE molecular imaging dispatched — expect 1–4 min (${remaining}/${total} credits left)`
+        : `▣ CONTAINMENT FIELD DEPLOYED :: molecular imaging dispatched (${remaining}/${total} credits left)`,
+    );
 
-    // -- 4. Async cloud round-trip (mock). Non-blocking by construction. --
+    // -- 4. Async cloud round-trip. Non-blocking by construction. --
     const jobId = record.asset_id;
     const abort = new AbortController();
     this.activeJobs.set(jobId, { abort });
-    this.#runJob(jobId, entity, prepared, category, abort.signal).catch((err) => {
-      console.error('[MIMIC:Ingest] job crashed', err);
-    });
+    const job = live
+      ? this.#runLiveJob(jobId, record, entity, prepared, category, abort.signal)
+      : this.#runJob(jobId, entity, prepared, category, abort.signal);
+    job.catch((err) => console.error('[MIMIC:Ingest] job crashed', err))
+      .finally(() => this.activeJobs.delete(jobId));
     return true;
+  }
+
+  /**
+   * LIVE pipeline (Phase 2): photo → Meshy image-to-3D → .glb → grid.
+   * The hologram remains a live entity the whole time; progress is streamed
+   * to the HUD feed and the inspector.
+   */
+  async #runLiveJob(jobId, record, entity, prepared, category, signal) {
+    try {
+      // a) Submit the capture.
+      const taskId = await this.meshProvider.createImageTask(prepared.uploadDataURL);
+      record.meshy_task_id = taskId;
+      this.state.save();
+
+      // b) Poll to completion, surfacing progress in ~25% steps.
+      let lastBucket = -1;
+      const task = await this.meshProvider.waitForTask(taskId, {
+        signal,
+        onProgress: (pct) => {
+          entity.progress = pct;
+          const bucket = Math.floor(pct / 25);
+          if (bucket > lastBucket && pct > 0) {
+            lastBucket = bucket;
+            this.notify(`◌ MOLECULAR RECONSTRUCTION :: ${pct}%`);
+          }
+        },
+      });
+
+      // c) Persist the source URL + vault the binary on-device (PRD §4).
+      const glbUrl = task.model_urls?.glb;
+      if (!glbUrl) throw new Error('no .glb in Meshy result');
+      record.source_api_url = glbUrl;
+      this.state.save();
+      const buffer = await this.meshProvider.fetchGLB(glbUrl);
+      await AssetCache.put(taskId, buffer);
+
+      // d) Materialize.
+      if (!signal.aborted && this.world.hasEntity(entity)) {
+        const obj = await this.world.loadGLB(buffer);
+        entity.progress = null;
+        this.world.resolveHologramWithObject(entity, obj, category);
+        this.notify(`✦ MODEL INTEGRATION COMPLETE :: true 3D ${category} materialized from your photo.`, 'ok');
+      }
+    } catch (err) {
+      if (signal.aborted) return;
+      console.error('[MIMIC:Ingest] live job failed', err);
+      entity.progress = null;
+      // Graceful degradation: the operator still gets a personalized asset —
+      // the photo-textured procedural mesh — instead of a stranded hologram.
+      if (this.world.hasEntity(entity) && prepared.texture) {
+        this.world.resolveHologram(entity, prepared.texture, category);
+        this.notify(`⚠ TRUE-3D LINK FAILED (${err.message}) :: photo-forge fallback materialized.`, 'warn');
+      } else {
+        this.notify(`⚠ LIVE IMAGING FAILED :: ${err.message}. Containment field held in stasis.`, 'warn');
+      }
+    }
   }
 
   /** The asynchronous tail of an ingestion job. */
@@ -156,6 +224,8 @@ export class AssetIngestionManager {
       return {
         texture: this.world.createTextureFromCanvas(texCanvas),
         thumbnailDataURL: thumbCanvas.toDataURL('image/jpeg', 0.8),
+        // Full-envelope JPEG for the live 2D→3D API (data URI upload).
+        uploadDataURL: texCanvas.toDataURL('image/jpeg', 0.85),
         byteLength: blob.size,
       };
     } finally {

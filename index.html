@@ -46,6 +46,7 @@
         <option value="CREATIVE" selected>Creative $4.99</option>
         <option value="ARCHITECT">Architect $14.99</option>
       </select>
+      <button id="btn-uplink" class="hud-btn" title="Cloud Uplink — connect your Meshy.ai key for true 2D→3D">UPLINK</button>
       <button id="btn-mute" class="hud-btn" title="Toggle sound">SND</button>
       <button id="btn-terminal" class="hud-btn" title="Open system console">CONSOLE</button>
       <button id="btn-reset" class="hud-btn" title="Wipe simulation state">RESET</button>
@@ -76,6 +77,25 @@
   </footer>
 
   <div id="placement-hint" class="placement-hint hidden">tap / click the grid to place — ESC to cancel</div>
+
+  <!-- Cloud Uplink: connect a personal Meshy.ai key for true 2D→3D -->
+  <aside id="uplink" class="inspector uplink hidden">
+    <div class="inspector-head">
+      <span class="insp-name">CLOUD UPLINK</span>
+      <button id="uplink-close" class="hud-btn" title="Close">✕</button>
+    </div>
+    <div class="insp-meta">
+      CONNECT YOUR MESHY.AI API KEY TO ENABLE TRUE MOLECULAR IMAGING —
+      PHOTOS BECOME REAL SCULPTED 3D MODELS. THE KEY IS STORED ONLY ON THIS
+      DEVICE AND SENT ONLY TO API.MESHY.AI.
+    </div>
+    <input id="uplink-key" class="uplink-input" type="password" placeholder="msy_..." autocomplete="off" />
+    <div class="insp-actions">
+      <button id="uplink-connect" class="hud-btn">CONNECT</button>
+      <button id="uplink-disconnect" class="hud-btn danger">SEVER LINK</button>
+    </div>
+    <div id="uplink-status" class="insp-mood">LINK STATUS :: OFFLINE — SIMULATED PIPELINE ACTIVE</div>
+  </aside>
 
   <!-- Entity inspector: opens when an entity on the grid is tapped -->
   <aside id="inspector" class="inspector hidden">

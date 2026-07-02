@@ -7,7 +7,7 @@
  *     modules, falling back to network and back-filling the cache.
  * Bump CACHE_NAME on every release so clients pick up new builds.
  */
-const CACHE_NAME = 'mimic-v0.2.0';
+const CACHE_NAME = 'mimic-v0.3.0';
 
 const APP_SHELL = [
   './',
@@ -22,6 +22,8 @@ const APP_SHELL = [
   './js/managers/LocalDialogueEngine.js',
   './js/managers/AssetIngestionManager.js',
   './js/managers/AudioEngine.js',
+  './js/managers/MeshyProvider.js',
+  './js/managers/AssetCache.js',
   './js/world/SandboxWorld.js',
   './js/world/AssetFactory.js',
   './js/world/WeatherSystem.js',
@@ -31,6 +33,8 @@ const APP_SHELL = [
   './icons/icon-maskable-512.png',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
 ];
 
 self.addEventListener('install', (event) => {
