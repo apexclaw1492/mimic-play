@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Project M.I.M.I.C. — Molecular Imaging &amp; Model Integration Core</title>
+  <meta name="description" content="A generative sandbox simulation protocol. Scan real-world objects into a living 3D grid." />
+  <link rel="stylesheet" href="css/main.css" />
+  <!-- Three.js is loaded as a native ES module via an import map (no bundler required). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D viewport -->
+  <canvas id="viewport"></canvas>
+
+  <!-- Simulation Boot Sequence / diagnostic terminal (overlay) -->
+  <div id="terminal" class="terminal hidden">
+    <div id="terminal-log" class="terminal-log"></div>
+    <div class="terminal-input-row">
+      <span class="prompt-caret">&gt;</span>
+      <input id="terminal-input" type="text" autocomplete="off" spellcheck="false"
+             placeholder="type your response and press ENTER..." />
+    </div>
+  </div>
+
+  <!-- Heads-up display -->
+  <header id="hud-top" class="hud hud-top hidden">
+    <div class="hud-title">M.I.M.I.C. <span id="hud-theme" class="hud-theme"></span></div>
+    <div class="hud-right">
+      <span id="hud-credits" class="hud-credits"></span>
+      <select id="hud-tier" class="hud-tier" title="Subscription tier (demo switcher)">
+        <option value="FREE">Free</option>
+        <option value="CREATIVE" selected>Creative $4.99</option>
+        <option value="ARCHITECT">Architect $14.99</option>
+      </select>
+      <button id="btn-terminal" class="hud-btn" title="Open system console">CONSOLE</button>
+      <button id="btn-reset" class="hud-btn" title="Wipe simulation state">RESET</button>
+    </div>
+  </header>
+
+  <div id="hud-feed" class="hud-feed"></div>
+
+  <footer id="hud-bottom" class="hud hud-bottom hidden">
+    <div class="palette">
+      <span class="palette-label">BLUEPRINTS</span>
+      <button class="bp-btn" data-preset="crystal"  data-category="prop">◆ Crystal</button>
+      <button class="bp-btn" data-preset="crate"    data-category="prop">▣ Crate</button>
+      <button class="bp-btn" data-preset="flora"    data-category="prop">♠ Flora</button>
+      <button class="bp-btn" data-preset="drone"    data-category="companion">◉ Drone</button>
+      <button class="bp-btn" data-preset="habmodule" data-category="structure">⌂ Hab Module</button>
+    </div>
+    <div class="scan-group">
+      <select id="scan-category" class="hud-tier" title="What kind of entity is this photo?">
+        <option value="prop">Prop</option>
+        <option value="companion">Companion</option>
+        <option value="structure">Structure</option>
+      </select>
+      <button id="btn-scan" class="scan-btn">📷 SCAN OBJECT</button>
+      <input id="scan-file" type="file" accept="image/*" capture="environment" hidden />
+    </div>
+  </footer>
+
+  <div id="placement-hint" class="placement-hint hidden">tap / click the grid to place — ESC to cancel</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
